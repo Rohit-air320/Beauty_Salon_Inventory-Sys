@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   ResponsiveContainer,
   BarChart,
@@ -88,6 +89,7 @@ const SectionTitle = ({ title, description, action }) => (
 );
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const [range, setRange] = useState("today");
   const [summary, setSummary] = useState(null);
   const [prevSummary, setPrevSummary] = useState(null);
@@ -175,9 +177,9 @@ const Dashboard = () => {
 
   const paymentData = summary?.paymentMethodBreakdown
     ? Object.entries(summary.paymentMethodBreakdown).map(([method, amount]) => ({
-        name: paymentLabels[method] || method,
-        value: Number(amount) || 0,
-      }))
+      name: paymentLabels[method] || method,
+      value: Number(amount) || 0,
+    }))
     : [];
 
   const serviceData = (summary?.topServices || []).map((service) => ({
@@ -194,24 +196,65 @@ const Dashboard = () => {
     <Layout>
       <div className="space-y-7">
 
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <p className="text-sm font-medium text-violet-600">
-              BEAUTY SALON MANAGEMENT
-            </p>
-            <h1 className="text-3xl font-bold text-slate-800 mt-1">
-              Dashboard
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Here's an overview of your salon's performance.
-            </p>
+
+        {/* Premium Dashboard Welcome Header */}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-800 via-purple-700 to-indigo-800 p-6 sm:p-8 text-white shadow-xl shadow-violet-200/60">
+          <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[2px] text-violet-200">
+                BEAUTY SALON MANAGEMENT
+              </p>
+
+              <h1 className="mt-3 font-serif text-4xl sm:text-5xl font-semibold tracking-wide leading-tight">
+                Welcome to your Salon 
+              </h1>
+
+              <p className="mt-3 max-w-xl text-sm leading-6 text-violet-100">
+                Manage your salon effortlessly. Track performance, manage services
+                and keep your business growing.
+              </p>
+
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button
+                  onClick={() => navigate("/work-entries")}
+                  className="rounded-xl bg-white px-5 py-3 text-sm font-bold text-violet-700 shadow-lg transition-all duration-200 hover:-translate-y-1 hover:bg-violet-50 hover:shadow-xl"
+                >
+                  + Add Work Entry
+                </button>
+
+                <button
+                  onClick={() => navigate("/reports")}
+                  className="rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:-translate-y-1 hover:bg-white/20"
+                >
+                  View Reports →
+                </button>
+              </div>
+            </div>
+
+            <div className="relative z-10 rounded-2xl border border-white/20 bg-white/10 p-4 shadow-lg backdrop-blur-md">
+              <p className="text-xs font-medium text-violet-200">
+                PERFORMANCE OVERVIEW
+              </p>
+              <div className="mt-2 text-2xl font-bold">
+                Your Salon
+              </div>
+              <p className="mt-1 text-xs text-violet-100">
+                Everything in one place.
+              </p>
+            </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
+          <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[40px] border-white/10" />
+          <div className="pointer-events-none absolute -bottom-32 right-1/3 h-72 w-72 rounded-full bg-white/5" />
+        </div>
+
+        {/* Date Range Selector */}
+        <div className="flex justify-end">
+          <div className="rounded-xl border border-violet-100 bg-white p-2 shadow-sm transition-shadow hover:shadow-md">
             <DateRangeSelector value={range} onChange={setRange} />
           </div>
         </div>
+
 
         {/* Loading */}
         {loading ? (
