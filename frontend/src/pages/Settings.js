@@ -26,6 +26,7 @@ const Settings = () => {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [securityCode, setSecurityCode] = useState("");
 
   const fileInputRef = useRef(null);
   const imageInputRef = useRef(null);
@@ -152,16 +153,26 @@ const Settings = () => {
       return;
     }
 
+    if (!securityCode.trim()) {
+      showToast("Private security code is required", "error");
+      return;
+    }
+
     setPasswordBusy(true);
 
     try {
-      await changePassword(currentPassword, newPassword);
+      await changePassword(
+        currentPassword,
+        newPassword,
+        securityCode
+      );
 
       showToast("Password changed successfully");
 
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
+      setSecurityCode("");
     } catch (err) {
       showToast(
         err.response?.data?.message || "Could not change password",
@@ -357,7 +368,7 @@ const Settings = () => {
             Change Password
           </h2>
           <p className="text-sm text-ink-faint mt-1">
-            Update your account password to keep your account secure.
+            Enter your private security code along with your current password.
           </p>
         </div>
 
@@ -371,6 +382,19 @@ const Settings = () => {
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Enter current password"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-ink mb-2">
+              Private Security Code
+            </label>
+            <Input
+              type="password"
+              value={securityCode}
+              onChange={(e) => setSecurityCode(e.target.value)}
+              placeholder="Enter your private security code"
               required
             />
           </div>

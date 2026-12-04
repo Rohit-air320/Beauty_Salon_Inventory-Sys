@@ -14,4 +14,8 @@ public class ChangePasswordRequest {
     @NotBlank(message = "New password is required")
     @Size(min = 8, message = "New password must contain at least 8 characters")
     private String newPassword;
+
+    @NotBlank(message = "Security code is required")
+    @Size(min = 8, max = 128, message = "Security code must contain 8 to 128 characters")
+    private String securityCode;
 }

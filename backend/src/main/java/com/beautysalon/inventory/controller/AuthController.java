@@ -30,7 +30,8 @@ public class AuthController {
         authService.changePassword(
                 authentication.getName(),
                 request.getCurrentPassword(),
-                request.getNewPassword()
+                request.getNewPassword(),
+                request.getSecurityCode()
         );
 
         return "Password changed successfully";
