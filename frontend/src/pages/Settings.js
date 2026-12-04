@@ -1,5 +1,5 @@
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Layout from "../components/Layout";
 import Card from "../components/Card";
 import Button from "../components/Button";
@@ -7,10 +7,15 @@ import Input from "../components/Input";
 import { useToast } from "../components/Toast";
 import { exportData, restoreData } from "../api/backup";
 import { changePassword } from "../api/auth";
+import { getProfile, updateProfile } from "../api/profile";
+import { useAuth } from "../context/AuthContext";
 
 const Settings = () => {
   const [busy, setBusy] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
+  const [profileBusy, setProfileBusy] = useState(false);
+
+  const [displayName, setDisplayName] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -18,6 +23,47 @@ const Settings = () => {
 
   const fileInputRef = useRef(null);
   const { showToast } = useToast();
+  const { updateDisplayName } = useAuth();
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const profile = await getProfile();
+        setDisplayName(profile.displayName || "");
+      } catch (err) {
+        showToast("Could not load profile", "error");
+      }
+    };
+
+    loadProfile();
+  }, []);
+
+  const handleUpdateProfile = async (e) => {
+    e.preventDefault();
+
+    if (!displayName.trim()) {
+      showToast("Display name cannot be empty", "error");
+      return;
+    }
+
+    setProfileBusy(true);
+
+    try {
+      const profile = await updateProfile(displayName.trim());
+
+      setDisplayName(profile.displayName);
+      updateDisplayName(profile.displayName);
+
+      showToast("Profile name updated successfully");
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || "Could not update profile name",
+        "error"
+      );
+    } finally {
+      setProfileBusy(false);
+    }
+  };
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
@@ -133,6 +179,39 @@ const Settings = () => {
           Manage your account and application preferences.
         </p>
       </div>
+
+      {/* Profile Settings */}
+      <Card className="max-w-2xl mb-6">
+        <div className="mb-5">
+          <h2 className="font-semibold text-ink text-lg">
+            Profile Settings
+          </h2>
+          <p className="text-sm text-ink-faint mt-1">
+            Update the name displayed in your application.
+          </p>
+        </div>
+
+        <form onSubmit={handleUpdateProfile} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-ink mb-2">
+              Display Name
+            </label>
+            <Input
+              type="text"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Enter your display name"
+              required
+            />
+          </div>
+
+          <div className="pt-2">
+            <Button type="submit" disabled={profileBusy}>
+              {profileBusy ? "Saving..." : "Save Profile"}
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {/* Change Password */}
       <Card className="max-w-2xl mb-6">
