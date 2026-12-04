@@ -53,7 +53,7 @@ const Login = () => {
               label="Username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="sayali"
+              placeholder="Enter Username"
               required
             />
             <Input
