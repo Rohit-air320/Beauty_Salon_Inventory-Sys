@@ -4,13 +4,13 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const links = [
-  { to: "/dashboard", label: "Dashboard" },
-  { to: "/services", label: "Services" },
-  { to: "/inventory", label: "Inventory" },
-  { to: "/work-entries", label: "Work Entries" },
-  { to: "/expenses", label: "Expenses" },
-  { to: "/reports", label: "Reports" },
-  { to: "/settings", label: "Settings" },
+  { to: "/dashboard", label: "Dashboard", icon: "⌂" },
+  { to: "/services", label: "Services", icon: "✦" },
+  { to: "/inventory", label: "Inventory", icon: "▦" },
+  { to: "/work-entries", label: "Work Entries", icon: "▤" },
+  { to: "/expenses", label: "Expenses", icon: "₹" },
+  { to: "/reports", label: "Reports", icon: "▥" },
+  { to: "/settings", label: "Settings", icon: "⚙" },
 ];
 
 const Navbar = () => {
@@ -29,145 +29,139 @@ const Navbar = () => {
     navigate("/login");
   };
 
-  const nameToShow = displayName || username;
-  const initials = nameToShow
-    ? nameToShow.charAt(0).toUpperCase()
-    : "U";
+  const nameToShow = displayName || username || "User";
+  const initials = nameToShow.charAt(0).toUpperCase();
 
   const ProfileAvatar = () => (
-    <div className="w-10 h-10 rounded-full overflow-hidden bg-primary-50 border border-line flex items-center justify-center flex-shrink-0">
+    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-xl border-2 border-violet-100 bg-gradient-to-br from-violet-100 to-indigo-100 flex items-center justify-center shadow-sm">
       {profileImageUrl ? (
         <img
           src={profileImageUrl}
           alt="Profile"
-          className="w-full h-full object-cover"
+          className="h-full w-full object-cover"
         />
       ) : (
-        <span className="text-primary-600 font-semibold text-sm">
+        <span className="text-sm font-bold text-violet-700">
           {initials}
         </span>
       )}
     </div>
   );
 
-  return (
-    <nav className="bg-white border-b border-line px-4 md:px-6 sticky top-0 z-40">
-      <div className="max-w-6xl mx-auto flex items-center justify-between">
+  const navLinkClass = ({ isActive }) =>
+    `group relative flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${
+      isActive
+        ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-200"
+        : "text-gray-500 hover:bg-violet-50 hover:text-violet-700"
+    }`;
 
-        {/* Logo */}
-        <span className="font-serif text-lg font-semibold text-ink py-4">
-          Beauty Salon
-        </span>
+  return (
+    <nav className="sticky top-0 z-40 border-b border-violet-100/80 bg-white/95 px-4 shadow-sm backdrop-blur-xl md:px-6">
+      <div className="mx-auto flex min-h-[76px] max-w-[1500px] items-center justify-between gap-4">
+
+        {/* Brand */}
+        
+{/* Brand */}
+<NavLink
+  to="/dashboard"
+  className="font-serif text-lg font-semibold text-ink py-4"
+>
+  Beauty Salon
+</NavLink>
+
 
         {/* Desktop Navigation */}
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden items-center gap-1 lg:flex">
           {links.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
-              className={({ isActive }) =>
-                `text-sm font-medium py-4 border-b-2 transition-colors ${
-                  isActive
-                    ? "border-primary-500 text-ink"
-                    : "border-transparent text-ink-faint hover:text-ink"
-                }`
-              }
+              className={navLinkClass}
             >
+              <span className="text-base transition-transform duration-200 group-hover:scale-110">
+                {link.icon}
+              </span>
               {link.label}
             </NavLink>
           ))}
         </div>
 
-        {/* Desktop User Profile */}
-        <div className="hidden md:flex items-center gap-3">
-          <ProfileAvatar />
-
-          <span className="text-sm text-ink-faint">
-            {nameToShow}
-          </span>
+        {/* Desktop Profile */}
+        <div className="hidden shrink-0 items-center gap-3 lg:flex">
+          <div className="flex items-center gap-2.5 rounded-xl border border-violet-100 bg-violet-50/60 p-2 pr-4 transition-colors hover:bg-violet-50">
+            <ProfileAvatar />
+            <div className="max-w-[120px]">
+              <p className="truncate text-sm font-bold text-gray-800">
+                {nameToShow}
+              </p>
+              <p className="text-[10px] font-medium text-violet-600">
+                Administrator
+              </p>
+            </div>
+          </div>
 
           <button
             onClick={handleLogout}
-            className="text-sm font-medium text-ink-soft hover:text-danger transition-colors"
+            className="rounded-xl border border-gray-200 px-3 py-2.5 text-sm font-semibold text-gray-500 transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
           >
-            Logout
+            Logout ↗
           </button>
         </div>
 
-        {/* Mobile Menu Button */}
+        {/* Mobile / Tablet Menu Button */}
         <button
           onClick={() => setMenuOpen(!menuOpen)}
-          className="md:hidden p-2 text-ink rounded-lg hover:bg-surface"
+          className="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-100 bg-violet-50 text-xl text-violet-700 transition-all hover:bg-violet-100 lg:hidden"
           aria-label="Toggle navigation menu"
           aria-expanded={menuOpen}
         >
-          {menuOpen ? (
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          ) : (
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-          )}
+          {menuOpen ? "✕" : "☰"}
         </button>
       </div>
 
-      {/* Mobile Navigation Menu */}
+      {/* Mobile / Tablet Navigation */}
       {menuOpen && (
-        <div className="md:hidden border-t border-line py-3">
-          <div className="flex flex-col gap-1">
+        <div className="border-t border-violet-100 bg-white py-4 lg:hidden">
+          <div className="mx-auto max-w-[1500px] space-y-1">
             {links.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
-                  `px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                  `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${
                     isActive
-                      ? "bg-primary-50 text-primary-600"
-                      : "text-ink-soft hover:bg-surface"
+                      ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md shadow-violet-200"
+                      : "text-gray-600 hover:bg-violet-50 hover:text-violet-700"
                   }`
                 }
               >
+                <span className="w-6 text-center text-lg">
+                  {link.icon}
+                </span>
                 {link.label}
               </NavLink>
             ))}
           </div>
 
-          <div className="border-t border-line mt-3 pt-3 px-4">
-            <div className="flex items-center gap-3 mb-3">
+          <div className="mx-auto mt-4 flex max-w-[1500px] items-center justify-between border-t border-violet-100 px-2 pt-4">
+            <div className="flex min-w-0 items-center gap-3">
               <ProfileAvatar />
-              <p className="text-sm text-ink-faint">
-                {nameToShow}
-              </p>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-gray-800">
+                  {nameToShow}
+                </p>
+                <p className="text-xs text-violet-600">
+                  Administrator
+                </p>
+              </div>
             </div>
 
             <button
               onClick={handleLogout}
-              className="text-sm font-medium text-danger"
+              className="rounded-xl px-4 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
             >
-              Logout
+              Logout ↗
             </button>
           </div>
         </div>
