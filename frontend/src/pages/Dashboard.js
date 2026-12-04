@@ -55,23 +55,39 @@ const paymentLabels = {
   UPI: "UPI",
 };
 
-const MetricCard = ({ title, value, subtitle, symbol, color, children }) => (
-  <Card className="!rounded-2xl !p-5 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1">
-    <div className="flex justify-between items-start">
-      <div>
-        <p className="text-sm font-medium text-slate-500">{title}</p>
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 mt-3 tracking-tight">
-          {value}
-        </h2>
+const MetricCard = ({
+  title,
+  value,
+  subtitle,
+  symbol,
+  color,
+  children,
+  onClick,
+}) => (
+  <Card
+    className={`!rounded-2xl !p-5 shadow-sm transition-all duration-300 hover:shadow-lg hover:-translate-y-1 ${onClick ? "cursor-pointer" : ""
+      }`}
+  >
+    <div
+      onClick={onClick}
+      className={onClick ? "cursor-pointer" : ""}
+    >
+      <div className="flex justify-between items-start">
+        <div>
+          <p className="text-sm font-medium text-slate-500">{title}</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 mt-3 tracking-tight">
+            {value}
+          </h2>
+        </div>
+
+        <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl ${color}`}>
+          {symbol}
+        </div>
       </div>
 
-      <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl ${color}`}>
-        {symbol}
+      <div className="mt-4 text-xs text-slate-500">
+        {children || subtitle}
       </div>
-    </div>
-
-    <div className="mt-4 text-xs text-slate-500">
-      {children || subtitle}
     </div>
   </Card>
 );
@@ -97,14 +113,21 @@ const Dashboard = () => {
   const [burnRate, setBurnRate] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
   const [restockItem, setRestockItem] = useState(null);
   const [restockQty, setRestockQty] = useState("");
   const [restocking, setRestocking] = useState(false);
 
   const { showToast } = useToast();
 
-  const load = async (preset) => {
-    setLoading(true);
+  const load = async (preset, isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+
     setError("");
 
     try {
@@ -126,26 +149,34 @@ const Dashboard = () => {
       setPrevSummary(prevData);
       setLowStock(lowStockData || []);
       setBurnRate(burnRateData || []);
+      setLastUpdated(new Date());
     } catch (err) {
       console.error("Dashboard loading failed:", err);
 
-      setSummary(null);
-      setPrevSummary(null);
-      setLowStock([]);
-      setBurnRate([]);
-
-      setError(
-        err.response?.status === 403
-          ? "Access denied. Check your login and backend permissions."
-          : "Unable to load dashboard data. Please check your backend connection."
-      );
+      if (!isRefresh || !summary) {
+        setError(
+          err.response?.status === 403
+            ? "Access denied. Check your login and backend permissions."
+            : "Unable to load dashboard data. Please check your backend connection."
+        );
+      }
     } finally {
-      setLoading(false);
+      if (isRefresh) {
+        setRefreshing(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     load(range);
+
+    const refreshInterval = setInterval(() => {
+      load(range, true);
+    }, 30000);
+
+    return () => clearInterval(refreshInterval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range]);
 
@@ -206,7 +237,7 @@ const Dashboard = () => {
               </p>
 
               <h1 className="mt-3 font-serif text-4xl sm:text-5xl font-semibold tracking-wide leading-tight">
-                Welcome to your Salon 
+                Welcome to your Salon
               </h1>
 
               <p className="mt-3 max-w-xl text-sm leading-6 text-violet-100">
@@ -248,10 +279,45 @@ const Dashboard = () => {
           <div className="pointer-events-none absolute -bottom-32 right-1/3 h-72 w-72 rounded-full bg-white/5" />
         </div>
 
-        {/* Date Range Selector */}
-        <div className="flex justify-end">
-          <div className="rounded-xl border border-violet-100 bg-white p-2 shadow-sm transition-shadow hover:shadow-md">
-            <DateRangeSelector value={range} onChange={setRange} />
+        {/* Dashboard Controls */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+
+          <div className="text-xs text-slate-500">
+            <div className="flex items-center gap-2">
+              <span className={`h-2.5 w-2.5 rounded-full ${refreshing
+                ? "bg-amber-400 animate-pulse"
+                : error
+                  ? "bg-rose-500"
+                  : "bg-emerald-500"
+                }`} />
+
+              <span>
+                {refreshing
+                  ? "Updating dashboard..."
+                  : error
+                    ? "Connection issue"
+                    : lastUpdated
+                      ? `Live · Updated at ${lastUpdated.toLocaleTimeString("en-IN")}`
+                      : "Connecting to dashboard..."}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+
+            <button
+              type="button"
+              onClick={() => load(range, true)}
+              disabled={refreshing || loading}
+              className="rounded-xl border border-violet-200 bg-white px-4 py-2 text-sm font-semibold text-violet-700 shadow-sm transition-all hover:bg-violet-50 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {refreshing ? "↻ Refreshing..." : "↻ Refresh"}
+            </button>
+
+            <div className="rounded-xl border border-violet-100 bg-white p-2 shadow-sm transition-shadow hover:shadow-md">
+              <DateRangeSelector value={range} onChange={setRange} />
+            </div>
+
           </div>
         </div>
 
@@ -280,6 +346,7 @@ const Dashboard = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
               <MetricCard
                 title="Total Revenue"
+                onClick={() => navigate("/reports")}
                 value={money(summary.totalRevenue)}
                 symbol="₹"
                 color="bg-violet-100 text-violet-700"
@@ -292,6 +359,7 @@ const Dashboard = () => {
 
               <MetricCard
                 title="Total Expenses"
+                onClick={() => navigate("/expenses")}
                 value={money(summary.totalExpenses)}
                 symbol="↗"
                 color="bg-orange-100 text-orange-600"
@@ -299,7 +367,7 @@ const Dashboard = () => {
               />
 
               <MetricCard
-                title="Net Profit"
+                title="Net Profit"  
                 value={money(summary.netProfit)}
                 symbol="◈"
                 color="bg-emerald-100 text-emerald-700"
@@ -308,6 +376,7 @@ const Dashboard = () => {
 
               <MetricCard
                 title="Work Entries"
+                onClick={() => navigate("/work-entries")}
                 value={summary.totalWorkEntries ?? 0}
                 symbol="✂"
                 color="bg-blue-100 text-blue-700"
@@ -316,6 +385,7 @@ const Dashboard = () => {
 
               <MetricCard
                 title="Low Stock Items"
+                onClick={() => navigate("/inventory")}
                 value={lowStock.length}
                 symbol="!"
                 color="bg-rose-100 text-rose-700"
