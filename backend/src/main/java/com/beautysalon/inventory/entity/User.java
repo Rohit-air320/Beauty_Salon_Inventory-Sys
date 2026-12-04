@@ -27,4 +27,7 @@ public class User {
     @Column(nullable = false)
     @Builder.Default
     private String role = "ADMIN";
+
+    @Column(length = 100)
+    private String displayName;
 }

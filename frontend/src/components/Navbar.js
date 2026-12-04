@@ -14,7 +14,7 @@ const links = [
 ];
 
 const Navbar = () => {
-  const { username, logout } = useAuth();
+  const { username, displayName, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -23,17 +23,11 @@ const Navbar = () => {
     navigate("/login");
   };
 
-  const linkClass = ({ isActive }) =>
-    `text-sm font-medium transition-colors ${
-      isActive
-        ? "text-primary-500"
-        : "text-ink-faint hover:text-ink"
-    }`;
+  const nameToShow = displayName || username;
 
   return (
     <nav className="bg-white border-b border-line px-4 md:px-6 sticky top-0 z-40">
       <div className="max-w-6xl mx-auto flex items-center justify-between">
-
         {/* Logo */}
         <span className="font-serif text-lg font-semibold text-ink py-4">
           Beauty Salon
@@ -60,7 +54,7 @@ const Navbar = () => {
 
         {/* Desktop User and Logout */}
         <div className="hidden md:flex items-center gap-4">
-          <span className="text-sm text-ink-faint">{username}</span>
+          <span className="text-sm text-ink-faint">{nameToShow}</span>
           <button
             onClick={handleLogout}
             className="text-sm font-medium text-ink-soft hover:text-danger transition-colors"
@@ -131,7 +125,7 @@ const Navbar = () => {
           </div>
 
           <div className="border-t border-line mt-3 pt-3 px-4">
-            <p className="text-sm text-ink-faint mb-3">{username}</p>
+            <p className="text-sm text-ink-faint mb-3">{nameToShow}</p>
             <button
               onClick={handleLogout}
               className="text-sm font-medium text-danger"
