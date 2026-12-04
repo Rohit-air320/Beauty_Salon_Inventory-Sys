@@ -1,5 +1,18 @@
 
 import React, { useEffect, useState } from "react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  PieChart,
+  Pie,
+  Cell,
+} from "recharts";
+
 import Layout from "../components/Layout";
 import Card from "../components/Card";
 import Button from "../components/Button";
@@ -14,20 +27,65 @@ import { getLowStock, adjustStock, getBurnRate } from "../api/inventory";
 
 const RANGE_DAYS = { today: 1, week: 7, month: 30 };
 
+const COLORS = ["#8b5cf6", "#a78bfa", "#c4b5fd", "#ddd6fe"];
+
+const money = (value) =>
+  `₹${Number(value ?? 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
 const GrowthBadge = ({ current, previous }) => {
-  if (previous === 0) return null;
+  if (!previous) return null;
 
   const change = ((current - previous) / previous) * 100;
-  const isUp = change >= 0;
+  const positive = change >= 0;
 
   return (
-    <span className={`text-xs font-medium ${isUp ? "text-success" : "text-danger"}`}>
-      {isUp ? "▲" : "▼"} {Math.abs(change).toFixed(0)}% vs last period
+    <span className={`text-xs font-semibold ${positive ? "text-emerald-600" : "text-rose-600"}`}>
+      {positive ? "↗" : "↘"} {Math.abs(change).toFixed(1)}% vs last period
     </span>
   );
 };
 
-const paymentLabels = { CASH: "Cash", CARD: "Card", UPI: "UPI" };
+const paymentLabels = {
+  CASH: "Cash",
+  CARD: "Card",
+  UPI: "UPI",
+};
+
+const MetricCard = ({ title, value, subtitle, symbol, color, children }) => (
+  <Card className="!rounded-2xl !p-5 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+    <div className="flex justify-between items-start">
+      <div>
+        <p className="text-sm font-medium text-slate-500">{title}</p>
+        <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 mt-3 tracking-tight">
+          {value}
+        </h2>
+      </div>
+
+      <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-xl ${color}`}>
+        {symbol}
+      </div>
+    </div>
+
+    <div className="mt-4 text-xs text-slate-500">
+      {children || subtitle}
+    </div>
+  </Card>
+);
+
+const SectionTitle = ({ title, description, action }) => (
+  <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
+    <div>
+      <h2 className="text-lg font-bold text-slate-800">{title}</h2>
+      {description && (
+        <p className="text-sm text-slate-500 mt-1">{description}</p>
+      )}
+    </div>
+    {action}
+  </div>
+);
 
 const Dashboard = () => {
   const [range, setRange] = useState("today");
@@ -39,6 +97,8 @@ const Dashboard = () => {
   const [error, setError] = useState("");
   const [restockItem, setRestockItem] = useState(null);
   const [restockQty, setRestockQty] = useState("");
+  const [restocking, setRestocking] = useState(false);
+
   const { showToast } = useToast();
 
   const load = async (preset) => {
@@ -74,8 +134,8 @@ const Dashboard = () => {
 
       setError(
         err.response?.status === 403
-          ? "Access denied (403). Check your login and backend permissions."
-          : "Unable to load dashboard data. Check the backend and API response."
+          ? "Access denied. Check your login and backend permissions."
+          : "Unable to load dashboard data. Please check your backend connection."
       );
     } finally {
       setLoading(false);
@@ -96,7 +156,9 @@ const Dashboard = () => {
     e.preventDefault();
 
     const qty = parseInt(restockQty, 10);
-    if (!qty || qty <= 0) return;
+    if (!qty || qty <= 0 || restocking) return;
+
+    setRestocking(true);
 
     try {
       await adjustStock(restockItem.id, qty, "Restocked from dashboard");
@@ -106,205 +168,363 @@ const Dashboard = () => {
     } catch (err) {
       console.error("Restock failed:", err);
       showToast("Unable to restock item. Please try again.");
+    } finally {
+      setRestocking(false);
     }
   };
 
-  const paymentEntries = summary?.paymentMethodBreakdown
-    ? Object.entries(summary.paymentMethodBreakdown)
+  const paymentData = summary?.paymentMethodBreakdown
+    ? Object.entries(summary.paymentMethodBreakdown).map(([method, amount]) => ({
+        name: paymentLabels[method] || method,
+        value: Number(amount) || 0,
+      }))
     : [];
+
+  const serviceData = (summary?.topServices || []).map((service) => ({
+    name: service.service,
+    revenue: Number(service.revenue) || 0,
+  }));
+
+  const totalPayments = paymentData.reduce(
+    (total, item) => total + item.value,
+    0
+  );
 
   return (
     <Layout>
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-serif font-semibold text-ink">
-          Dashboard
-        </h1>
-        <DateRangeSelector value={range} onChange={setRange} />
+      <div className="space-y-7">
+
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-violet-600">
+              BEAUTY SALON MANAGEMENT
+            </p>
+            <h1 className="text-3xl font-bold text-slate-800 mt-1">
+              Dashboard
+            </h1>
+            <p className="text-sm text-slate-500 mt-1">
+              Here's an overview of your salon's performance.
+            </p>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 p-2 shadow-sm">
+            <DateRangeSelector value={range} onChange={setRange} />
+          </div>
+        </div>
+
+        {/* Loading */}
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
+        ) : error ? (
+          <Card className="!rounded-2xl border border-rose-200 bg-rose-50">
+            <p className="font-semibold text-rose-700">{error}</p>
+            <button
+              type="button"
+              className="mt-3 text-sm font-semibold underline text-rose-700"
+              onClick={() => load(range)}
+            >
+              Try again
+            </button>
+          </Card>
+        ) : summary && prevSummary ? (
+          <>
+            {/* Statistics */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+              <MetricCard
+                title="Total Revenue"
+                value={money(summary.totalRevenue)}
+                symbol="₹"
+                color="bg-violet-100 text-violet-700"
+              >
+                <GrowthBadge
+                  current={Number(summary.totalRevenue || 0)}
+                  previous={Number(prevSummary.totalRevenue || 0)}
+                />
+              </MetricCard>
+
+              <MetricCard
+                title="Total Expenses"
+                value={money(summary.totalExpenses)}
+                symbol="↗"
+                color="bg-orange-100 text-orange-600"
+                subtitle="Expenses recorded"
+              />
+
+              <MetricCard
+                title="Net Profit"
+                value={money(summary.netProfit)}
+                symbol="◈"
+                color="bg-emerald-100 text-emerald-700"
+                subtitle="Revenue minus expenses"
+              />
+
+              <MetricCard
+                title="Work Entries"
+                value={summary.totalWorkEntries ?? 0}
+                symbol="✂"
+                color="bg-blue-100 text-blue-700"
+                subtitle="Completed work entries"
+              />
+
+              <MetricCard
+                title="Low Stock Items"
+                value={lowStock.length}
+                symbol="!"
+                color="bg-rose-100 text-rose-700"
+                subtitle="Items needing attention"
+              />
+
+              <MetricCard
+                title="Payment Methods"
+                value={paymentData.length}
+                symbol="◉"
+                color="bg-fuchsia-100 text-fuchsia-700"
+                subtitle="Methods used in this period"
+              />
+            </div>
+
+            {/* Charts */}
+            <div className="grid grid-cols-1 xl:grid-cols-5 gap-5">
+
+              <Card className="xl:col-span-3 !rounded-2xl !p-5 shadow-sm">
+                <SectionTitle
+                  title="Top Services by Revenue"
+                  description="Revenue generated by your best-performing services"
+                />
+
+                {serviceData.length === 0 ? (
+                  <EmptyState
+                    title="No revenue yet"
+                    description="Record a work entry to see your service performance."
+                  />
+                ) : (
+                  <div className="h-72 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={serviceData}
+                        margin={{ top: 10, right: 10, left: 5, bottom: 35 }}
+                      >
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          vertical={false}
+                          stroke="#e2e8f0"
+                        />
+                        <XAxis
+                          dataKey="name"
+                          tick={{ fontSize: 11, fill: "#64748b" }}
+                          angle={-25}
+                          textAnchor="end"
+                          interval={0}
+                        />
+                        <YAxis
+                          tick={{ fontSize: 11, fill: "#64748b" }}
+                          tickFormatter={(value) => `₹${value}`}
+                        />
+                        <Tooltip
+                          formatter={(value) => [money(value), "Revenue"]}
+                          contentStyle={{
+                            borderRadius: "12px",
+                            border: "1px solid #e2e8f0",
+                          }}
+                        />
+                        <Bar
+                          dataKey="revenue"
+                          fill="#8b5cf6"
+                          radius={[7, 7, 0, 0]}
+                          maxBarSize={48}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                )}
+              </Card>
+
+              <Card className="xl:col-span-2 !rounded-2xl !p-5 shadow-sm">
+                <SectionTitle
+                  title="Payment Breakdown"
+                  description="How customers paid"
+                />
+
+                {paymentData.length === 0 ? (
+                  <EmptyState
+                    title="No payments yet"
+                    description="Payment information will appear here."
+                  />
+                ) : (
+                  <>
+                    <div className="h-56 relative">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={paymentData}
+                            dataKey="value"
+                            nameKey="name"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={58}
+                            outerRadius={85}
+                            paddingAngle={4}
+                          >
+                            {paymentData.map((entry, index) => (
+                              <Cell
+                                key={entry.name}
+                                fill={COLORS[index % COLORS.length]}
+                              />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value) => money(value)}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+
+                      <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <span className="text-xs text-slate-500">Total</span>
+                        <span className="text-lg font-bold text-slate-800">
+                          {money(totalPayments)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 mt-3">
+                      {paymentData.map((item, index) => (
+                        <div
+                          key={item.name}
+                          className="flex justify-between items-center text-sm"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="w-3 h-3 rounded-full"
+                              style={{
+                                backgroundColor: COLORS[index % COLORS.length],
+                              }}
+                            />
+                            <span className="text-slate-600">{item.name}</span>
+                          </div>
+                          <span className="font-semibold text-slate-800">
+                            {money(item.value)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </Card>
+            </div>
+
+            {/* Inventory */}
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+
+              <Card className="!rounded-2xl !p-5 shadow-sm">
+                <SectionTitle
+                  title="Low Stock Alerts"
+                  description="Items that need restocking"
+                  action={
+                    <span className="rounded-full bg-rose-100 text-rose-700 px-3 py-1 text-xs font-semibold">
+                      {lowStock.length} alerts
+                    </span>
+                  }
+                />
+
+                {lowStock.length === 0 ? (
+                  <EmptyState
+                    title="All stocked!"
+                    description="No items are below their stock threshold."
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {lowStock.map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl bg-rose-50 border border-rose-100"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold text-slate-800 text-sm">
+                            {item.name}
+                          </p>
+                          <p className="text-xs text-rose-600 mt-1">
+                            Only {item.quantity} left in stock
+                          </p>
+                        </div>
+
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => openRestock(item)}
+                        >
+                          Restock
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+
+              <Card className="!rounded-2xl !p-5 shadow-sm">
+                <SectionTitle
+                  title="High-Burn Rate Items"
+                  description="Products with faster daily usage"
+                />
+
+                {burnRate.length === 0 ? (
+                  <EmptyState
+                    title="No usage data yet"
+                    description="Stock usage information will appear here."
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {burnRate.map((item) => (
+                      <div
+                        key={item.itemId}
+                        className="p-3 rounded-xl bg-slate-50 border border-slate-100"
+                      >
+                        <div className="flex justify-between items-center gap-3">
+                          <p className="font-semibold text-sm text-slate-800">
+                            {item.name}
+                          </p>
+                          <span className="text-xs font-semibold text-violet-700 bg-violet-100 rounded-full px-3 py-1">
+                            {Number(item.avgPerDay ?? 0).toFixed(1)}/day
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-2">
+                          Estimated stock remaining:{" "}
+                          {Number.isFinite(Number(item.daysUntilStockout))
+                            ? `${Number(item.daysUntilStockout).toFixed(0)} days`
+                            : "Not available"}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
+          </>
+        ) : (
+          <Card className="!rounded-2xl">
+            <EmptyState
+              title="No dashboard data available"
+              description="Try refreshing the dashboard."
+            />
+            <button
+              type="button"
+              onClick={() => load(range)}
+              className="text-violet-600 font-semibold text-sm mt-3"
+            >
+              Refresh dashboard
+            </button>
+          </Card>
+        )}
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </div>
-      ) : error ? (
-        <div className="rounded-lg border border-red-300 p-4 mb-6 text-red-600">
-          <p>{error}</p>
-          <button
-            type="button"
-            className="underline mt-2"
-            onClick={() => load(range)}
-          >
-            Try again
-          </button>
-        </div>
-      ) : summary && prevSummary ? (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-            <Card variant="highlight">
-              <p className="text-sm text-primary-100">Total Revenue</p>
-              <p className="text-3xl font-serif font-semibold mt-1">
-                ₹{Number(summary.totalRevenue ?? 0).toFixed(2)}
-              </p>
-              <div className="mt-1">
-                <GrowthBadge
-                  current={Number(summary.totalRevenue ?? 0)}
-                  previous={Number(prevSummary.totalRevenue ?? 0)}
-                />
-              </div>
-            </Card>
-
-            <Card>
-              <p className="text-sm text-ink-faint">Total Expenses</p>
-              <p className="text-3xl font-serif font-semibold mt-1 text-ink">
-                ₹{Number(summary.totalExpenses ?? 0).toFixed(2)}
-              </p>
-            </Card>
-
-            <Card>
-              <p className="text-sm text-ink-faint">Net Profit</p>
-              <p className={`text-3xl font-serif font-semibold mt-1 ${
-                Number(summary.netProfit ?? 0) >= 0
-                  ? "text-success"
-                  : "text-danger"
-              }`}>
-                ₹{Number(summary.netProfit ?? 0).toFixed(2)}
-              </p>
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-            <Card>
-              <p className="text-sm text-ink-faint">Work Entries</p>
-              <p className="text-2xl font-serif font-semibold mt-1 text-ink">
-                {summary.totalWorkEntries ?? 0}
-              </p>
-            </Card>
-
-            <Card>
-              <p className="text-sm text-ink-faint">Low Stock Items</p>
-              <p className={`text-2xl font-serif font-semibold mt-1 ${
-                lowStock.length > 0 ? "text-danger" : "text-ink"
-              }`}>
-                {lowStock.length}
-              </p>
-            </Card>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <h2 className="font-medium text-ink mb-4">
-                Top Services by Revenue
-              </h2>
-              {!summary.topServices?.length ? (
-                <EmptyState
-                  title="No revenue yet"
-                  description="Record a work entry to start seeing top services here."
-                />
-              ) : (
-                <ul className="divide-y divide-line">
-                  {summary.topServices.map((s) => (
-                    <li key={s.service} className="flex justify-between py-2.5 text-sm">
-                      <span className="text-ink-soft">{s.service}</span>
-                      <span className="font-medium text-ink">
-                        ₹{Number(s.revenue ?? 0).toFixed(2)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            <Card>
-              <h2 className="font-medium text-ink mb-4">
-                Payment Method Breakdown
-              </h2>
-              {paymentEntries.length === 0 ? (
-                <EmptyState
-                  title="No payments yet"
-                  description="Payment methods will appear here once entries are logged."
-                />
-              ) : (
-                <ul className="divide-y divide-line">
-                  {paymentEntries.map(([method, amount]) => (
-                    <li key={method} className="flex justify-between py-2.5 text-sm">
-                      <span className="text-ink-soft">
-                        {paymentLabels[method] || method}
-                      </span>
-                      <span className="font-medium text-ink">
-                        ₹{Number(amount ?? 0).toFixed(2)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            <Card>
-              <h2 className="font-medium text-ink mb-4">Low Stock Alerts</h2>
-              {lowStock.length === 0 ? (
-                <EmptyState
-                  title="All stocked"
-                  description="No items are below their threshold."
-                />
-              ) : (
-                <ul className="divide-y divide-line">
-                  {lowStock.map((item) => (
-                    <li key={item.id} className="flex justify-between items-center py-2.5 text-sm">
-                      <span className="text-ink-soft">
-                        {item.name}
-                        <span className="text-danger font-medium">
-                          {" "}— {item.quantity} left
-                        </span>
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => openRestock(item)}
-                      >
-                        Restock
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-
-            <Card>
-              <h2 className="font-medium text-ink mb-4">
-                High-Burn Rate Items
-              </h2>
-              {burnRate.length === 0 ? (
-                <EmptyState
-                  title="No usage data yet"
-                  description="Log stock usage via restock/adjust to see burn rate here."
-                />
-              ) : (
-                <ul className="divide-y divide-line">
-                  {burnRate.map((item) => (
-                    <li key={item.itemId} className="flex justify-between py-2.5 text-sm">
-                      <span className="text-ink-soft">{item.name}</span>
-                      <span className="font-medium text-ink">
-                        {Number(item.avgPerDay ?? 0).toFixed(1)}/day ·{" "}
-                        {Number.isFinite(item.daysUntilStockout)
-                          ? `${item.daysUntilStockout.toFixed(0)}d left`
-                          : "—"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </div>
-        </>
-      ) : (
-        <p className="text-ink-faint">No dashboard data is available.</p>
-      )}
-
+      {/* Restock Modal */}
       <Modal
         open={!!restockItem}
-        onClose={() => setRestockItem(null)}
+        onClose={() => !restocking && setRestockItem(null)}
         title={`Restock ${restockItem?.name || ""}`}
       >
         <form onSubmit={handleRestock} className="flex flex-col gap-4">
@@ -316,8 +536,13 @@ const Dashboard = () => {
             onChange={(e) => setRestockQty(e.target.value)}
             required
           />
-          <Button type="submit" className="w-full">
-            Add Stock
+
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={restocking}
+          >
+            {restocking ? "Adding stock..." : "Add Stock"}
           </Button>
         </form>
       </Modal>
