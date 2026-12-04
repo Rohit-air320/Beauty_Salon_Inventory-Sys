@@ -7,13 +7,19 @@ import Input from "../components/Input";
 import { useToast } from "../components/Toast";
 import { exportData, restoreData } from "../api/backup";
 import { changePassword } from "../api/auth";
-import { getProfile, updateProfile } from "../api/profile";
+import {
+  getProfile,
+  updateProfile,
+  uploadProfileImage,
+  removeProfileImage,
+} from "../api/profile";
 import { useAuth } from "../context/AuthContext";
 
 const Settings = () => {
   const [busy, setBusy] = useState(false);
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [profileBusy, setProfileBusy] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
 
   const [displayName, setDisplayName] = useState("");
 
@@ -22,8 +28,15 @@ const Settings = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const fileInputRef = useRef(null);
+  const imageInputRef = useRef(null);
+
   const { showToast } = useToast();
-  const { updateDisplayName } = useAuth();
+
+  const {
+    updateDisplayName,
+    profileImageUrl,
+    refreshProfileImage,
+  } = useAuth();
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -62,6 +75,62 @@ const Settings = () => {
       );
     } finally {
       setProfileBusy(false);
+    }
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      showToast("Only JPG, PNG and WEBP images are allowed", "error");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Image size must not exceed 5 MB", "error");
+      e.target.value = "";
+      return;
+    }
+
+    setImageBusy(true);
+
+    try {
+      await uploadProfileImage(file);
+      await refreshProfileImage();
+
+      showToast("Profile picture uploaded successfully");
+    } catch (err) {
+      showToast(
+        err.response?.data?.message || "Could not upload profile picture",
+        "error"
+      );
+    } finally {
+      setImageBusy(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleRemoveImage = async () => {
+    if (!window.confirm("Are you sure you want to remove your profile picture?")) {
+      return;
+    }
+
+    setImageBusy(true);
+
+    try {
+      await removeProfileImage();
+      await refreshProfileImage();
+
+      showToast("Profile picture removed successfully");
+    } catch (err) {
+      showToast("Could not remove profile picture", "error");
+    } finally {
+      setImageBusy(false);
     }
   };
 
@@ -179,6 +248,74 @@ const Settings = () => {
           Manage your account and application preferences.
         </p>
       </div>
+
+      {/* Profile Picture */}
+      <Card className="max-w-2xl mb-6">
+        <div className="mb-5">
+          <h2 className="font-semibold text-ink text-lg">
+            Profile Picture
+          </h2>
+          <p className="text-sm text-ink-faint mt-1">
+            Upload a profile picture for your account.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-5 mb-5">
+          <div className="w-20 h-20 rounded-full overflow-hidden bg-primary-50 border border-line flex items-center justify-center flex-shrink-0">
+            {profileImageUrl ? (
+              <img
+                src={profileImageUrl}
+                alt="Profile"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="text-primary-600 text-2xl font-semibold">
+                U
+              </span>
+            )}
+          </div>
+
+          <div>
+            <p className="text-sm font-medium text-ink">
+              Your Profile Photo
+            </p>
+            <p className="text-xs text-ink-faint mt-1">
+              JPG, PNG or WEBP. Maximum size 5 MB.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <Button
+            onClick={() => imageInputRef.current?.click()}
+            disabled={imageBusy}
+          >
+            {imageBusy
+              ? "Please wait..."
+              : profileImageUrl
+              ? "Change Picture"
+              : "Upload Picture"}
+          </Button>
+
+          {profileImageUrl && (
+            <Button
+              variant="secondary"
+              onClick={handleRemoveImage}
+              disabled={imageBusy}
+            >
+              Remove Picture
+            </Button>
+          )}
+
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            ref={imageInputRef}
+            onChange={handleImageUpload}
+            className="hidden"
+          />
+        </div>
+      </Card>
 
       {/* Profile Settings */}
       <Card className="max-w-2xl mb-6">

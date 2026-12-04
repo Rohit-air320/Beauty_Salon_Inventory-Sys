@@ -1,6 +1,13 @@
-import React, { createContext, useContext, useState } from "react";
+
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+} from "react";
+
 import { login as loginApi } from "../api/auth";
-import { getProfile } from "../api/profile";
+import { getProfile, getProfileImage } from "../api/profile";
 
 const AuthContext = createContext(null);
 
@@ -10,6 +17,42 @@ export const AuthProvider = ({ children }) => {
   const [displayName, setDisplayName] = useState(
     localStorage.getItem("displayName")
   );
+  const [profileImageUrl, setProfileImageUrl] = useState(null);
+
+  const refreshProfileImage = async () => {
+    try {
+      const imageBlob = await getProfileImage();
+      const imageUrl = URL.createObjectURL(imageBlob);
+
+      setProfileImageUrl((previousUrl) => {
+        if (previousUrl) {
+          URL.revokeObjectURL(previousUrl);
+        }
+
+        return imageUrl;
+      });
+    } catch (error) {
+      setProfileImageUrl((previousUrl) => {
+        if (previousUrl) {
+          URL.revokeObjectURL(previousUrl);
+        }
+
+        return null;
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (token) {
+      refreshProfileImage();
+    }
+
+    return () => {
+      if (profileImageUrl) {
+        URL.revokeObjectURL(profileImageUrl);
+      }
+    };
+  }, [token]);
 
   const login = async (user, password) => {
     const data = await loginApi(user, password);
@@ -41,6 +84,7 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
     setUsername(null);
     setDisplayName(null);
+    setProfileImageUrl(null);
   };
 
   return (
@@ -49,6 +93,8 @@ export const AuthProvider = ({ children }) => {
         token,
         username,
         displayName,
+        profileImageUrl,
+        refreshProfileImage,
         updateDisplayName,
         isAuthenticated: !!token,
         login,

@@ -1,3 +1,4 @@
+
 package com.beautysalon.inventory.entity;
 
 import jakarta.persistence.*;
@@ -22,7 +23,7 @@ public class User {
     private String username;
 
     @Column(nullable = false)
-    private String password; // BCrypt hashed
+    private String password;
 
     @Column(nullable = false)
     @Builder.Default
@@ -30,4 +31,9 @@ public class User {
 
     @Column(length = 100)
     private String displayName;
+
+    @Column(columnDefinition = "LONGBLOB")
+    private byte[] profileImage;
+
+    private String profileImageType;
 }
