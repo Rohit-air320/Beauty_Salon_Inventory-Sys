@@ -32,25 +32,25 @@ public class AuthService {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.getUsername(),
-                        request.getPassword()
-                )
-        );
+                        request.getPassword()));
 
         String token = jwtUtil.generateToken(request.getUsername());
         return new LoginResponse(token, request.getUsername());
     }
 
-    /** Called on startup to make sure a default admin account exists. */
+    /** Creates the default admin or updates its password on startup. */
     public void ensureDefaultAdmin(String username, String rawPassword) {
-        if (!userRepository.existsByUsername(username)) {
-            User admin = User.builder()
-                    .username(username)
-                    .password(passwordEncoder.encode(rawPassword))
-                    .role("ADMIN")
-                    .build();
 
-            userRepository.save(admin);
-        }
+        User admin = userRepository.findByUsername(username)
+                .orElseGet(() -> User.builder()
+                        .username(username)
+                        .role("ADMIN")
+                        .build());
+
+        admin.setPassword(passwordEncoder.encode(rawPassword));
+        admin.setRole("ADMIN");
+
+        userRepository.save(admin);
     }
 
     public void changePassword(
@@ -62,14 +62,12 @@ public class AuthService {
         if (configuredSecurityCode == null ||
                 configuredSecurityCode.isBlank()) {
             throw new IllegalStateException(
-                    "Password change security code is not configured"
-            );
+                    "Password change security code is not configured");
         }
 
         boolean validSecurityCode = MessageDigest.isEqual(
                 securityCode.getBytes(StandardCharsets.UTF_8),
-                configuredSecurityCode.getBytes(StandardCharsets.UTF_8)
-        );
+                configuredSecurityCode.getBytes(StandardCharsets.UTF_8));
 
         if (!validSecurityCode) {
             throw new RuntimeException("Invalid security code");
