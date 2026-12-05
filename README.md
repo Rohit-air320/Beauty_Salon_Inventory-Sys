@@ -1,111 +1,109 @@
-# Beauty Salon Inventory & Service Management System
+# Beauty Salon Inventory Management System
 
-A full stack application to manage salon services, inventory (with low-stock
-alerts), daily work entries, revenue reports, and data backup/restore.
+A full-stack web application designed to simplify beauty salon operations through centralized inventory management, work-entry tracking, expense monitoring, and business reporting.
 
-**Stack**
-- Backend: Spring Boot 3, Spring Data JPA (Hibernate), Spring Security + JWT, MySQL
-- Frontend: React 18, React Router, Tailwind CSS, Recharts
+## Live Demo
 
-**Default login:** username `admin`, password `password123` (auto-created on
-first run of the backend).
+- **Frontend:** https://beauty-salon-inventory-rho.vercel.app
+- **Backend:** https://beauty-salon-inventory-sys.onrender.com
+- **GitHub:** https://github.com/Rohit-air320/Beauty_Salon_Inventory-Sys
 
----
+## Features
 
-## Prerequisites
+- **Authentication:** Secure admin login using JWT-based authentication and BCrypt password hashing.
+- **Dashboard:** Overview of salon operations and business statistics.
+- **Inventory Management:** Manage salon inventory and stock information.
+- **Work Entries:** Record and manage salon work entries.
+- **Reports:** View business reports and performance information.
+- **Expense Management:** Track salon expenses.
+- **Profile Management:** Update user profile information.
+- **Backup & Restore:** Backup and restore application data.
 
-- Java 17+ (`java -version`)
-- Maven 3.8+ (`mvn -version`)
-- Node.js 18+ and npm (`node -version`)
-- MySQL Server running locally (or a remote MySQL instance)
+## Tech Stack
 
----
+| Category | Technologies |
+|---|---|
+| Frontend | React.js |
+| Backend | Java, Spring Boot |
+| Database | MySQL |
+| Authentication | Spring Security, JWT, BCrypt |
+| ORM | Spring Data JPA, Hibernate |
+| Deployment | Vercel, Render, Railway |
+| Tools | Git, GitHub, VS Code, IntelliJ IDEA |
 
-## 1. Set up the database
+## System Architecture
 
-Just make sure MySQL is running. You don't need to manually create the
-database — `createDatabaseIfNotExist=true` in the connection string handles
-that. If your MySQL root password isn't `root`, update it in
-`backend/src/main/resources/application.properties`:
+- React.js provides the user interface.
+- Spring Boot exposes REST APIs and handles business logic.
+- Spring Security manages authentication and authorization.
+- MySQL stores application data.
+- The frontend and backend communicate through HTTP requests.
+- The application is deployed using Vercel, Render, and Railway.
 
-```properties
-spring.datasource.username=root
-spring.datasource.password=root
+## Local Setup
+
+### Prerequisites
+- Node.js and npm
+- Java 19
+- Maven
+- MySQL
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Rohit-air320/Beauty_Salon_Inventory-Sys.git
+cd Beauty_Salon_Inventory-Sys
 ```
 
-## 2. Run the backend
+### 2. Start the backend
+
+Navigate to the backend directory:
 
 ```bash
 cd backend
+```
+
+Configure your database connection and required environment variables.
+
+Run:
+
+```bash
 mvn spring-boot:run
 ```
 
-The API will start on **http://localhost:8080**. On first run it creates the
-tables (via Hibernate `ddl-auto=update`) and seeds the default admin user.
+### 3. Start the frontend
 
-## 3. Run the frontend
-
-In a separate terminal:
+Open another terminal:
 
 ```bash
 cd frontend
 npm install
+```
+
+Configure the backend URL in your frontend environment:
+
+```env
+REACT_APP_BACKEND_URL=http://localhost:8080
+```
+
+Start the React application:
+
+```bash
 npm start
 ```
 
-The app opens on **http://localhost:3000** and talks to the backend at the
-URL configured in `frontend/.env` (`REACT_APP_BACKEND_URL=http://localhost:8080`).
+The frontend will run at `http://localhost:3000`.
 
-## 4. Log in
+## Deployment
 
-Go to http://localhost:3000, log in with `admin` / `password123`, and you're in.
+| Component | Hosting |
+|---|---|
+| React Frontend | Vercel |
+| Spring Boot Backend | Render |
+| MySQL Database | Railway |
 
----
+Production credentials and secrets are managed through environment variables and are not stored in the source code.
 
-## Project structure
+## Developer
 
-```
-backend/
-  src/main/java/com/beautysalon/inventory/
-    entity/         User, ServiceItem, InventoryItem, WorkEntry, WorkEntryLineItem
-    repository/      Spring Data JPA repositories
-    security/        JWT util, filter, UserDetailsService
-    config/          SecurityConfig, DataSeeder (creates default admin)
-    dto/             Request/response payloads
-    service/         Business logic
-    controller/      REST endpoints
-    exception/       Global error handling
-  src/main/resources/application.properties
-
-frontend/
-  src/
-    api/             Axios client + one module per resource
-    context/         AuthContext (JWT stored in localStorage)
-    components/      Shared UI: Button, Input, Card, Modal, Navbar, Layout
-    pages/           Login, Dashboard, Services, Inventory, WorkEntries, Reports, Settings
-    routes/          PrivateRoute guard
-```
-
-## API overview
-
-| Method | Endpoint                        | Description                          |
-|--------|----------------------------------|---------------------------------------|
-| POST   | /api/auth/login                  | Login, returns JWT                    |
-| GET/POST/PUT/DELETE | /api/services              | Manage services                       |
-| GET/POST/PUT/DELETE | /api/inventory              | Manage inventory items                |
-| GET    | /api/inventory/low-stock         | Items at or below their threshold     |
-| GET/POST/PUT/DELETE | /api/work-entries           | Manage daily work entries             |
-| GET    | /api/reports/summary?start=&end= | Revenue summary, top services         |
-| GET    | /api/export                      | Download full data as JSON            |
-| POST   | /api/restore                     | Restore data from an exported JSON    |
-
-All endpoints except `/api/auth/login` require an `Authorization: Bearer <token>`
-header — the frontend handles this automatically once you're logged in.
-
-## Talking about this project in interviews
-
-A few things worth highlighting:
-- **JWT stateless auth** with Spring Security (`SessionCreationPolicy.STATELESS`), a custom `OncePerRequestFilter`, and BCrypt password hashing.
-- **Proper relational modeling**: work entries have a one-to-many relationship to line items (`WorkEntryLineItem`) instead of a flattened JSON blob — a normalized design.
-- **Layered architecture**: Controller → Service → Repository, with DTOs separating API contracts from entities, and a `@RestControllerAdvice` for centralized error handling.
-- **Derived reporting**: revenue-by-service and revenue-by-date aggregation computed in `ReportService` from raw work entries, no denormalized report tables.
+Developed as a full-stack software engineering project to demonstrate practical experience in Java, Spring Boot, React.js, REST APIs, database integration, authentication, and cloud deployment.
