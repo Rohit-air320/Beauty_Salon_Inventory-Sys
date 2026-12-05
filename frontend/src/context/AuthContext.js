@@ -4,6 +4,7 @@ import React, {
   useContext,
   useState,
   useEffect,
+  useCallback,
 } from "react";
 
 import { login as loginApi } from "../api/auth";
@@ -33,6 +34,8 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (token) {
       refreshProfileImage();
+    } else {
+      setProfileImageUrl(null);
     }
   }, [token, refreshProfileImage]);
 
@@ -43,19 +46,6 @@ export const AuthProvider = ({ children }) => {
       }
     };
   }, [profileImageUrl]);
-
-
-  useEffect(() => {
-    if (token) {
-      refreshProfileImage();
-    }
-
-    return () => {
-      if (profileImageUrl) {
-        URL.revokeObjectURL(profileImageUrl);
-      }
-    };
-  }, [token]);
 
   const login = async (user, password) => {
     const data = await loginApi(user, password);

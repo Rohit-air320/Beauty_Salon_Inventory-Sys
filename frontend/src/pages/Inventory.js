@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from "react";
-import React, { useEffect, useState } from "react";
 import Layout from "../components/Layout";
 import Card from "../components/Card";
 import Button from "../components/Button";
