@@ -1,5 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Layout from "../components/Layout";
 import Card from "../components/Card";
 import Button from "../components/Button";
@@ -35,7 +36,7 @@ const Services = () => {
 
   const { showToast } = useToast();
 
-  const loadServices = async () => {
+  const loadServices = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getServices();
@@ -45,11 +46,11 @@ const Services = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
     loadServices();
-  }, []);
+  }, [loadServices]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -113,9 +114,9 @@ const Services = () => {
   const averagePrice =
     totalServices > 0
       ? services.reduce(
-          (sum, service) => sum + Number(service.price || 0),
-          0
-        ) / totalServices
+        (sum, service) => sum + Number(service.price || 0),
+        0
+      ) / totalServices
       : 0;
 
   const highestPrice =
@@ -217,11 +218,10 @@ const Services = () => {
               className="text-left w-full rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-300"
             >
               <Card
-                className={`p-5 h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${
-                  selectedStat === stat.id
+                className={`p-5 h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${selectedStat === stat.id
                     ? "border-violet-400 bg-violet-50/50"
                     : "border-[#ABBFEB] hover:border-violet-300"
-                }`}
+                  }`}
               >
                 <div className="flex items-start justify-between">
                   <div>
@@ -275,33 +275,30 @@ const Services = () => {
               <div className="flex gap-2">
                 <button
                   onClick={() => setSelectedStat("all")}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                    selectedStat === "all"
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition ${selectedStat === "all"
                       ? "bg-violet-600 text-white"
                       : "bg-[#ABBFEB] text-ink hover:bg-violet-100 active:bg-violet-200"
-                  }`}
+                    }`}
                 >
                   All Services
                 </button>
 
                 <button
                   onClick={() => setSelectedStat("budget")}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                    selectedStat === "budget"
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition ${selectedStat === "budget"
                       ? "bg-violet-600 text-white"
                       : "bg-[#ABBFEB] text-ink hover:bg-violet-100 active:bg-violet-200"
-                  }`}
+                    }`}
                 >
                   Budget
                 </button>
 
                 <button
                   onClick={() => setSelectedStat("premium")}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                    selectedStat === "premium"
+                  className={`px-4 py-2 rounded-lg text-sm font-medium transition ${selectedStat === "premium"
                       ? "bg-violet-600 text-white"
                       : "bg-[#ABBFEB] text-ink hover:bg-violet-100 active:bg-violet-200"
-                  }`}
+                    }`}
                 >
                   Premium
                 </button>

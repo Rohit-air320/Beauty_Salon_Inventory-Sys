@@ -1,4 +1,4 @@
-
+import React, { useState, useEffect, useCallback } from "react";
 import React, { useEffect, useState } from "react";
 import Layout from "../components/Layout";
 import Card from "../components/Card";
@@ -36,7 +36,7 @@ const Inventory = () => {
 
   const { showToast } = useToast();
 
-  const loadItems = async () => {
+  const loadItems = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getInventory();
@@ -46,11 +46,11 @@ const Inventory = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
     loadItems();
-  }, []);
+  }, [loadItems]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -238,11 +238,10 @@ const Inventory = () => {
               className="text-left w-full rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-300"
             >
               <Card
-                className={`p-5 h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${
-                  stat.active
-                    ? "border-violet-400 bg-violet-50/50"
-                    : "hover:border-violet-200"
-                }`}
+                className={`p-5 h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-md ${stat.active
+                  ? "border-violet-400 bg-violet-50/50"
+                  : "hover:border-violet-200"
+                  }`}
               >
                 <div className="flex items-start justify-between">
                   <div>
@@ -300,11 +299,10 @@ const Inventory = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setFilter(tab.id)}
-                    className={`shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                      filter === tab.id
-                        ? "bg-violet-600 text-white shadow-sm"
-                        : "bg-violet-50 text-violet-700 hover:bg-violet-100"
-                    }`}
+                    className={`shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all ${filter === tab.id
+                      ? "bg-violet-600 text-white shadow-sm"
+                      : "bg-violet-50 text-violet-700 hover:bg-violet-100"
+                      }`}
                   >
                     {tab.label}
                     <span className="ml-2 opacity-75">
@@ -408,11 +406,10 @@ const Inventory = () => {
                           </td>
                           <td className="py-4 px-6">
                             <span
-                              className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${
-                                isLow
-                                  ? "bg-amber-50 text-amber-700"
-                                  : "bg-violet-50 text-violet-700"
-                              }`}
+                              className={`inline-flex px-3 py-1 rounded-full text-xs font-medium ${isLow
+                                ? "bg-amber-50 text-amber-700"
+                                : "bg-violet-50 text-violet-700"
+                                }`}
                             >
                               {isLow ? "Low Stock" : "In Stock"}
                             </span>
@@ -462,11 +459,10 @@ const Inventory = () => {
                         </div>
 
                         <span
-                          className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium ${
-                            isLow
-                              ? "bg-amber-50 text-amber-700"
-                              : "bg-violet-50 text-violet-700"
-                          }`}
+                          className={`shrink-0 px-3 py-1 rounded-full text-xs font-medium ${isLow
+                            ? "bg-amber-50 text-amber-700"
+                            : "bg-violet-50 text-violet-700"
+                            }`}
                         >
                           {isLow ? "Low Stock" : "In Stock"}
                         </span>

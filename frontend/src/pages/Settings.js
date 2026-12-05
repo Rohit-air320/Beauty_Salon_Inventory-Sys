@@ -50,7 +50,7 @@ const Settings = () => {
     };
 
     loadProfile();
-  }, []);
+  }, [showToast]);
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();

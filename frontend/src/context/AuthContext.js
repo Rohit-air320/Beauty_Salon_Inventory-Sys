@@ -19,28 +19,31 @@ export const AuthProvider = ({ children }) => {
   );
   const [profileImageUrl, setProfileImageUrl] = useState(null);
 
-  const refreshProfileImage = async () => {
+
+  const refreshProfileImage = useCallback(async () => {
     try {
       const imageBlob = await getProfileImage();
       const imageUrl = URL.createObjectURL(imageBlob);
-
-      setProfileImageUrl((previousUrl) => {
-        if (previousUrl) {
-          URL.revokeObjectURL(previousUrl);
-        }
-
-        return imageUrl;
-      });
+      setProfileImageUrl(imageUrl);
     } catch (error) {
-      setProfileImageUrl((previousUrl) => {
-        if (previousUrl) {
-          URL.revokeObjectURL(previousUrl);
-        }
-
-        return null;
-      });
+      setProfileImageUrl(null);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (token) {
+      refreshProfileImage();
+    }
+  }, [token, refreshProfileImage]);
+
+  useEffect(() => {
+    return () => {
+      if (profileImageUrl) {
+        URL.revokeObjectURL(profileImageUrl);
+      }
+    };
+  }, [profileImageUrl]);
+
 
   useEffect(() => {
     if (token) {
